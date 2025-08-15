@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # Backend API service
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: safehaven-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - safehaven-network
+
+  # Frontend service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: safehaven-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - REACT_APP_API_URL=http://localhost:8000
+    depends_on:
+      - api
+    networks:
+      - safehaven-network
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:14-alpine
+    container_name: safehaven-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+      - POSTGRES_DB=${DB_NAME:-safehaven}
+    networks:
+      - safehaven-network
+
+  # Redis for caching and message queues
+  redis:
+    image: redis:7-alpine
+    container_name: safehaven-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - safehaven-network
+
+  # Message queue worker
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: safehaven-worker
+    restart: unless-stopped
+    command: npm run worker
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+      - api
+    networks:
+      - safehaven-network
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  safehaven-network:
+    driver: bridge
+

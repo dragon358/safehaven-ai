@@ -1,0 +1,47 @@
+{
+  "name": "safehaven-ai",
+  "version": "1.0.0",
+  "description": "A comprehensive self-hosted marketing suite with multi-channel messaging, automation, CRM, and analytics capabilities",
+  "main": "index.js",
+  "scripts": {
+    "start": "docker-compose up",
+    "start:prod": "docker-compose -f docker-compose.prod.yml up -d",
+    "stop": "docker-compose down",
+    "stop:prod": "docker-compose -f docker-compose.prod.yml down",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "install:backend": "cd backend && npm install",
+    "install:frontend": "cd frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm start",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "lint:backend": "cd backend && npm run lint",
+    "lint:frontend": "cd frontend && npm run lint",
+    "db:migrate": "cd backend && npm run db:migrate",
+    "db:seed": "cd backend && npm run db:seed",
+    "db:reset": "cd backend && npm run db:reset"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dragon358/safehaven-ai.git"
+  },
+  "keywords": [
+    "marketing",
+    "whatsapp",
+    "telegram",
+    "sms",
+    "email",
+    "crm",
+    "automation",
+    "self-hosted"
+  ],
+  "author": "",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/dragon358/safehaven-ai/issues"
+  },
+  "homepage": "https://github.com/dragon358/safehaven-ai#readme"
+}
+

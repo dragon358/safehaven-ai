@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  # Backend API service
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    container_name: safehaven-api
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - safehaven-network
+
+  # Frontend service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    container_name: safehaven-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - api
+    networks:
+      - safehaven-network
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:14-alpine
+    container_name: safehaven-postgres
+    restart: always
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=${DB_USER:-postgres}
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
+      - POSTGRES_DB=${DB_NAME:-safehaven}
+    networks:
+      - safehaven-network
+
+  # Redis for caching and message queues
+  redis:
+    image: redis:7-alpine
+    container_name: safehaven-redis
+    restart: always
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - safehaven-network
+
+  # Message queue worker
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    container_name: safehaven-worker
+    restart: always
+    command: npm run worker
+    environment:
+      - NODE_ENV=production
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+      - api
+    networks:
+      - safehaven-network
+
+  # Nginx for reverse proxy and SSL termination
+  nginx:
+    image: nginx:alpine
+    container_name: safehaven-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/conf:/etc/nginx/conf.d
+      - ./nginx/ssl:/etc/nginx/ssl
+      - ./nginx/www:/var/www/html
+    depends_on:
+      - api
+      - frontend
+    networks:
+      - safehaven-network
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  safehaven-network:
+    driver: bridge
+
